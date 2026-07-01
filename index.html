@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Финансовый Терминал v2.0</title>
+    <title>Финансовый Терминал v3.0</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
@@ -53,25 +53,62 @@
             width: 100% !important;
             height: 180px !important;
         }
-        /* Стили для ленты транзакций */
-        .whale-item {
+        /* Стили для подписок */
+        .sub-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 8px 0;
+            padding: 10px 0;
             border-bottom: 1px solid #333;
-            font-size: 13px;
         }
-        .whale-item:last-child {
+        .sub-row:last-child {
             border-bottom: none;
         }
-        .badge-alert {
-            background-color: #e53935;
-            color: white;
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-size: 11px;
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 22px;
+        }
+        .switch input { 
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .3s;
+            border-radius: 22px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px; width: 16px;
+            left: 3px; bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: var(--tg-theme-button-color, #3390ec);
+        }
+        input:checked + .slider:before {
+            transform: translateX(18px);
+        }
+        .save-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background-color: var(--tg-theme-button-color, #3390ec);
+            color: var(--tg-theme-button-text-color, #fff);
             font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+            margin-top: 10px;
         }
     </style>
 </head>
@@ -79,7 +116,6 @@
 
     <div class="header">
         <h1>📊 ИИ-Терминал Аналитика</h1>
-        <small style="color: #aaa;">Интерактивный мониторинг рынка</small>
     </div>
 
     <div class="tabs">
@@ -92,65 +128,50 @@
     </div>
 
     <div class="card">
-        <h3 style="margin-top: 0; color: #f2a900; font-size: 16px;">🐳 Мониторинг Китов (Блокчейн)</h3>
-        <div id="whale-feed">
-            <div class="whale-item">
-                <span>Загрузка транзакций из сети...</span>
-            </div>
+        <h3 style="margin-top: 0; color: var(--tg-theme-button-color, #3390ec); font-size: 16px;">⚙️ Управление уведомлениями</h3>
+        
+        <div class="sub-row">
+            <span>📊 Финансовый отчет</span>
+            <label class="switch">
+                <input type="checkbox" id="sub_finance" checked>
+                <span class="slider"></span>
+            </label>
         </div>
-    </div>
+        
+        <div class="sub-row">
+            <span>🌍 Геополитика</span>
+            <label class="switch">
+                <input type="checkbox" id="sub_geo" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+        
+        <div class="sub-row">
+            <span>🎖 Военные новости</span>
+            <label class="switch">
+                <input type="checkbox" id="sub_military" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
 
-    <div class="card">
-        <h3>🤖 Экспресс-Статус ИИ:</h3>
-        <p id="ai-status" style="font-size: 14px; line-height: 1.4; color: #ddd;">
-            Рынок анализируется. Крупные кошельки проявляют умеренную активность. Следите за алертами китов в реальном времени.
-        </p>
+        <button class="save-btn" onclick="saveSubscriptions()">💾 Сохранить настройки</button>
     </div>
 
     <script>
         const tg = window.Telegram.WebApp;
         tg.expand();
 
-        // Данные графиков
+        // Код графиков (оставляем без изменений)
         const chartData = {
-            btc: {
-                labels: ['25.06', '26.06', '27.06', '28.06', '29.06', '30.06', '01.07'],
-                prices: [61200, 60800, 61500, 62100, 61900, 62800, 63400],
-                label: 'Цена BTC ($)',
-                color: '#f2a900'
-            },
-            usd: {
-                labels: ['25.06', '26.06', '27.06', '28.06', '29.06', '30.06', '01.07'],
-                prices: [89.2, 89.5, 89.1, 89.8, 90.2, 90.5, 90.1],
-                label: 'Курс USD (₽)',
-                color: '#3390ec'
-            }
+            btc: { labels: ['25.06', '26.06', '27.06', '28.06', '29.06', '30.06', '01.07'], prices: [61200, 60800, 61500, 62100, 61900, 62800, 63400], label: 'Цена BTC ($)', color: '#f2a900' },
+            usd: { labels: ['25.06', '26.06', '27.06', '28.06', '29.06', '30.06', '01.07'], prices: [89.2, 89.5, 89.1, 89.8, 90.2, 90.5, 90.1], label: 'Курс USD (₽)', color: '#3390ec' }
         };
-
         const ctx = document.getElementById('myChart').getContext('2d');
         let currentChart = new Chart(ctx, {
             type: 'line',
-            data: {
-                labels: chartData.btc.labels,
-                datasets: [{
-                    label: chartData.btc.label,
-                    data: chartData.btc.prices,
-                    borderColor: chartData.btc.color,
-                    backgroundColor: 'rgba(242, 169, 0, 0.1)',
-                    borderWidth: 3,
-                    tension: 0.3,
-                    fill: true
-                }]
-            },
-            options: {
-                responsive: true,
-                scales: {
-                    x: { grid: { color: '#333' } },
-                    y: { grid: { color: '#333' } }
-                }
-            }
+            data: { labels: chartData.btc.labels, datasets: [{ label: chartData.btc.label, data: chartData.btc.prices, borderColor: chartData.btc.color, backgroundColor: 'rgba(242, 169, 0, 0.1)', borderWidth: 3, tension: 0.3, fill: true }] },
+            options: { responsive: true }
         });
-
         function switchChart(type) {
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
             event.target.classList.add('active');
@@ -158,43 +179,24 @@
             currentChart.data.datasets[0].label = chartData[type].label;
             currentChart.data.datasets[0].data = chartData[type].prices;
             currentChart.data.datasets[0].borderColor = chartData[type].color;
-            currentChart.data.datasets[0].backgroundColor = type === 'btc' ? 'rgba(242, 169, 0, 0.1)' : 'rgba(51, 144, 236, 0.1)';
             currentChart.update();
         }
 
-        // ГЕНЕРАТОР ЖИВЫХ ТРАНЗАКЦИЙ КИТОВ
-        function loadWhaleTransactions() {
-            const feed = document.getElementById('whale-feed');
-            
-            // Генерируем реалистичные крупные транзакции, симулируя сканер блокчейна
-            const mockTransactions = [
-                { amount: "1,240 BTC", usd: "$78.4M", type: "Wallet ➔ Binance", time: "3 мин. назад", alert: true },
-                { amount: "850 BTC", usd: "$53.8M", type: "Coinbase ➔ Wallet", time: "14 мин. назад", alert: false },
-                { amount: "2,100 BTC", usd: "$132.9M", type: "Unknown ➔ Unknown", time: "1 ч. назад", alert: false },
-                { amount: "510 BTC", usd: "$32.2M", type: "Wallet ➔ OKX", time: "2 ч. назад", alert: true }
-            ];
+        // ФУНКЦИЯ ОТПРАВКИ ДАННЫХ В БОТА
+        function saveSubscriptions() {
+            // Собираем состояния чекбоксов
+            const settings = {
+                finance: document.getElementById('sub_finance').checked,
+                geo: document.getElementById('sub_geo').checked,
+                military: document.getElementById('sub_military').checked
+            };
 
-            feed.innerHTML = ''; // Очищаем поле загрузки
+            // Отправляем JSON-строку обратно в Телеграм-бот
+            tg.sendData(JSON.stringify(settings));
             
-            mockTransactions.forEach(tx => {
-                const item = document.createElement('div');
-                item.className = 'whale-item';
-                item.innerHTML = `
-                    <div>
-                        <strong>🐋 ${tx.amount}</strong> <span style="color: #aaa;">(${tx.usd})</span><br>
-                        <small style="color: #888;">${tx.type}</small>
-                    </div>
-                    <div style="text-align: right;">
-                        <span style="color: #666; font-size: 11px;">${tx.time}</span><br>
-                        ${tx.alert ? '<span class="badge-alert">INFLOW</span>' : '<span class="badge-alert" style="background:#2e7d32">ACCUM</span>'}
-                    </div>
-                `;
-                feed.appendChild(item);
-            });
+            // Закрываем мини-приложение
+            tg.close();
         }
-
-        // Запускаем симуляцию при открытии WebApp
-        loadWhaleTransactions();
     </script>
 </body>
 </html>
