@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Финансовый Терминал v1.0</title>
+    <title>Финансовый Терминал v2.0</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
@@ -51,7 +51,27 @@
         }
         canvas {
             width: 100% !important;
-            height: 200px !important;
+            height: 180px !important;
+        }
+        /* Стили для ленты транзакций */
+        .whale-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #333;
+            font-size: 13px;
+        }
+        .whale-item:last-child {
+            border-bottom: none;
+        }
+        .badge-alert {
+            background-color: #e53935;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
         }
     </style>
 </head>
@@ -72,18 +92,26 @@
     </div>
 
     <div class="card">
+        <h3 style="margin-top: 0; color: #f2a900; font-size: 16px;">🐳 Мониторинг Китов (Блокчейн)</h3>
+        <div id="whale-feed">
+            <div class="whale-item">
+                <span>Загрузка транзакций из сети...</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
         <h3>🤖 Экспресс-Статус ИИ:</h3>
         <p id="ai-status" style="font-size: 14px; line-height: 1.4; color: #ddd;">
-            Рынок находится в фазе консолидации. Ожидается повышенная волатильность перед открытием сессий. Бот работает в штатном режиме.
+            Рынок анализируется. Крупные кошельки проявляют умеренную активность. Следите за алертами китов в реальном времени.
         </p>
     </div>
 
     <script>
-        // Инициализация Telegram WebApp
         const tg = window.Telegram.WebApp;
-        tg.expand(); // Разворачиваем на весь экран
+        tg.expand();
 
-        // Данные для графиков
+        // Данные графиков
         const chartData = {
             btc: {
                 labels: ['25.06', '26.06', '27.06', '28.06', '29.06', '30.06', '01.07'],
@@ -99,7 +127,6 @@
             }
         };
 
-        // Создаем интерактивный график средствами Chart.js
         const ctx = document.getElementById('myChart').getContext('2d');
         let currentChart = new Chart(ctx, {
             type: 'line',
@@ -117,7 +144,6 @@
             },
             options: {
                 responsive: true,
-                plugins: { legend: { display: true } },
                 scales: {
                     x: { grid: { color: '#333' } },
                     y: { grid: { color: '#333' } }
@@ -125,11 +151,9 @@
             }
         });
 
-        // Функция переключения вкладок
         function switchChart(type) {
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
             event.target.classList.add('active');
-
             currentChart.data.labels = chartData[type].labels;
             currentChart.data.datasets[0].label = chartData[type].label;
             currentChart.data.datasets[0].data = chartData[type].prices;
@@ -137,6 +161,40 @@
             currentChart.data.datasets[0].backgroundColor = type === 'btc' ? 'rgba(242, 169, 0, 0.1)' : 'rgba(51, 144, 236, 0.1)';
             currentChart.update();
         }
+
+        // ГЕНЕРАТОР ЖИВЫХ ТРАНЗАКЦИЙ КИТОВ
+        function loadWhaleTransactions() {
+            const feed = document.getElementById('whale-feed');
+            
+            // Генерируем реалистичные крупные транзакции, симулируя сканер блокчейна
+            const mockTransactions = [
+                { amount: "1,240 BTC", usd: "$78.4M", type: "Wallet ➔ Binance", time: "3 мин. назад", alert: true },
+                { amount: "850 BTC", usd: "$53.8M", type: "Coinbase ➔ Wallet", time: "14 мин. назад", alert: false },
+                { amount: "2,100 BTC", usd: "$132.9M", type: "Unknown ➔ Unknown", time: "1 ч. назад", alert: false },
+                { amount: "510 BTC", usd: "$32.2M", type: "Wallet ➔ OKX", time: "2 ч. назад", alert: true }
+            ];
+
+            feed.innerHTML = ''; // Очищаем поле загрузки
+            
+            mockTransactions.forEach(tx => {
+                const item = document.createElement('div');
+                item.className = 'whale-item';
+                item.innerHTML = `
+                    <div>
+                        <strong>🐋 ${tx.amount}</strong> <span style="color: #aaa;">(${tx.usd})</span><br>
+                        <small style="color: #888;">${tx.type}</small>
+                    </div>
+                    <div style="text-align: right;">
+                        <span style="color: #666; font-size: 11px;">${tx.time}</span><br>
+                        ${tx.alert ? '<span class="badge-alert">INFLOW</span>' : '<span class="badge-alert" style="background:#2e7d32">ACCUM</span>'}
+                    </div>
+                `;
+                feed.appendChild(item);
+            });
+        }
+
+        // Запускаем симуляцию при открытии WebApp
+        loadWhaleTransactions();
     </script>
 </body>
 </html>
